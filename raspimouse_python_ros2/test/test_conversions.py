@@ -42,6 +42,14 @@ def test_odometry_msg():
     assert (msg.twist.twist.linear.x, msg.twist.twist.angular.z) == (0.15, -0.5)
 
 
+def test_odometry_covariances():
+    msg = odometry_to_msg(ODOM, STAMP, 'odom', 'base_footprint')
+    assert list(msg.pose.covariance[::7]) == [0.01, 0.01, 1e6, 1e6, 1e6, 0.04]
+    assert list(msg.twist.covariance[::7]) == [0.01, 1e6, 1e6, 1e6, 1e6, 0.04]
+    for covariance in (msg.pose.covariance, msg.twist.covariance):
+        assert all(value == 0.0 for i, value in enumerate(covariance) if i % 7)
+
+
 def test_odometry_transform():
     msg = odometry_to_transform(ODOM, STAMP, 'odom', 'base_footprint')
     assert (msg.header.frame_id, msg.child_frame_id) == ('odom', 'base_footprint')

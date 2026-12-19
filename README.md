@@ -81,6 +81,17 @@ To try the node on a PC without the robot, add `use_mock_backend:=true` to the l
 
 Parameters and their defaults: [config/raspimouse.yaml](raspimouse_python_ros2/config/raspimouse.yaml).
 
+### Wheel odometry uncertainty
+
+Set `odom_pose_covariance` and `odom_twist_covariance` to six non-negative
+floating-point variances each, ordered x, y, z, roll, pitch, yaw. These fill
+the diagonal of each covariance matrix on `odom`. Off-diagonal entries stay zero.
+
+Pose defaults to 0.01 m² for x and y and 0.04 rad² for yaw. Twist defaults to
+0.01 (m/s)² for forward speed and 0.04 (rad/s)² for yaw rate. The remaining
+axes default to 1,000,000 because the wheels do not measure them. These are
+starting values. Tune them for your robot and surface before fusing with an IMU.
+
 ## Test
 
 ```bash

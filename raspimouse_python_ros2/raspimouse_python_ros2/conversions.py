@@ -12,6 +12,11 @@ from raspimouse_python_driver.devices.light_sensor import LightSensorValues
 from sensor_msgs.msg import BatteryState
 
 
+# Diagonal variances in x, y, z, roll, pitch, yaw order.
+POSE_COVARIANCE = (0.01, 0.01, 1e6, 1e6, 1e6, 0.04)
+TWIST_COVARIANCE = (0.01, 1e6, 1e6, 1e6, 1e6, 0.04)
+
+
 def yaw_to_quaternion(yaw: float) -> Quaternion:
     """Return the quaternion of a rotation by ``yaw`` [rad] about the z axis."""
     return Quaternion(x=0.0, y=0.0, z=math.sin(yaw / 2.0), w=math.cos(yaw / 2.0))
@@ -30,7 +35,9 @@ def switches_to_msg(pressed: Sequence[bool]) -> Switches:
 
 
 def odometry_to_msg(odom: Odometry, stamp: Time, frame_id: str,
-                    child_frame_id: str) -> OdometryMsg:
+                    child_frame_id: str, *,
+                    pose_covariance: Sequence[float] = POSE_COVARIANCE,
+                    twist_covariance: Sequence[float] = TWIST_COVARIANCE) -> OdometryMsg:
     """Convert the driver odometry to nav_msgs/Odometry."""
     msg = OdometryMsg()
     msg.header.stamp = stamp
@@ -41,6 +48,9 @@ def odometry_to_msg(odom: Odometry, stamp: Time, frame_id: str,
     msg.pose.pose.orientation = yaw_to_quaternion(odom.theta)
     msg.twist.twist.linear.x = odom.linear
     msg.twist.twist.angular.z = odom.angular
+    for i in range(6):
+        msg.pose.covariance[7 * i] = pose_covariance[i]
+        msg.twist.covariance[7 * i] = twist_covariance[i]
     return msg
 
 

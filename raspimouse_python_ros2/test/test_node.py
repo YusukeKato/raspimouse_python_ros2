@@ -53,6 +53,33 @@ def test_parameters_override_the_driver_config(ros):
     node.destroy_node()
 
 
+@pytest.mark.parametrize('values', [[1.0] * 5, [-1.0] * 6, [float('nan')] * 6])
+def test_invalid_odometry_covariance(ros, values):
+    node = rclpy.create_node('params', parameter_overrides=[
+        Parameter('odom_pose_covariance', value=values)])
+    try:
+        with pytest.raises(ValueError, match='odom_pose_covariance'):
+            declare_and_read(node)
+    finally:
+        node.destroy_node()
+
+
+def test_custom_odometry_covariances(ros, monkeypatch):
+    pose = [1., 2., 3., 4., 5., 6.]
+    twist = [7., 8., 9., 10., 11., 12.]
+    node = RaspiMouseNode(RaspiMouse(backend=MockBackend()), parameter_overrides=[
+        Parameter('odom_pose_covariance', value=pose),
+        Parameter('odom_twist_covariance', value=twist)])
+    messages = []
+    try:
+        monkeypatch.setattr(node.odom_pub, 'publish', messages.append)
+        node.publish_odometry()
+        assert list(messages[0].pose.covariance[::7]) == pose
+        assert list(messages[0].twist.covariance[::7]) == twist
+    finally:
+        node.destroy_node()
+
+
 def test_motor_power_service(robot):
     node, backend = robot
     enable = backend.outputs[CONFIG.motors.enable_pin]

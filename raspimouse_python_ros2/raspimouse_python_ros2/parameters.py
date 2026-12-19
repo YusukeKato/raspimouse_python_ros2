@@ -1,9 +1,12 @@
 """ROS parameters of the node and their conversion to the driver configuration."""
 
 from dataclasses import dataclass
+import math
 
 from raspimouse_python_driver import DriveConfig, RaspiMouseConfig
 from rclpy.node import Node
+
+from .conversions import POSE_COVARIANCE, TWIST_COVARIANCE
 
 _DRIVE = DriveConfig()
 
@@ -27,6 +30,8 @@ DEFAULTS = {
     'use_stamped_cmd_vel': True,     # geometry_msgs/TwistStamped (else Twist)
     'odom_frame_id': 'odom',
     'odom_child_frame_id': 'base_footprint',
+    'odom_pose_covariance': list(POSE_COVARIANCE),
+    'odom_twist_covariance': list(TWIST_COVARIANCE),
     'publish_tf': True,
     # Publish rates [Hz]; 0 disables the topic.
     'odom_hz': 50.0,
@@ -45,6 +50,8 @@ class NodeParameters:
     use_stamped_cmd_vel: bool
     odom_frame_id: str
     odom_child_frame_id: str
+    odom_pose_covariance: tuple[float, ...]
+    odom_twist_covariance: tuple[float, ...]
     publish_tf: bool
     odom_hz: float
     light_sensors_hz: float
@@ -58,6 +65,10 @@ def declare_and_read(node: Node) -> NodeParameters:
     for name, default in DEFAULTS.items():
         node.declare_parameter(name, default)
     p = {name: node.get_parameter(name).value for name in DEFAULTS}
+    for name in ('odom_pose_covariance', 'odom_twist_covariance'):
+        values = p[name]
+        if len(values) != 6 or not all(math.isfinite(v) and v >= 0 for v in values):
+            raise ValueError(f'{name} must contain six finite non-negative variances')
     drive = DriveConfig(
         wheel_diameter_m=float(p['wheel_diameter']),
         wheel_tread_m=float(p['wheel_tread']),
@@ -79,6 +90,8 @@ def declare_and_read(node: Node) -> NodeParameters:
         use_stamped_cmd_vel=bool(p['use_stamped_cmd_vel']),
         odom_frame_id=str(p['odom_frame_id']),
         odom_child_frame_id=str(p['odom_child_frame_id']),
+        odom_pose_covariance=tuple(p['odom_pose_covariance']),
+        odom_twist_covariance=tuple(p['odom_twist_covariance']),
         publish_tf=bool(p['publish_tf']),
         odom_hz=float(p['odom_hz']),
         light_sensors_hz=float(p['light_sensors_hz']),

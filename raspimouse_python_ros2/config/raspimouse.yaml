@@ -19,6 +19,9 @@ raspimouse:
     use_stamped_cmd_vel: true         # geometry_msgs/TwistStamped (false: Twist)
     odom_frame_id: odom
     odom_child_frame_id: base_footprint
+    # Diagonal variances in x, y, z, roll, pitch, yaw order
+    odom_pose_covariance: [0.01, 0.01, 1000000.0, 1000000.0, 1000000.0, 0.04]
+    odom_twist_covariance: [0.01, 1000000.0, 1000000.0, 1000000.0, 1000000.0, 0.04]
     publish_tf: true
 
     # Publish rates [Hz]; 0 disables the topic

@@ -303,7 +303,9 @@ class RaspiMouseNode(Node):
         stamp = self.get_clock().now().to_msg()
         p = self.params
         self.odom_pub.publish(
-            odometry_to_msg(odom, stamp, p.odom_frame_id, p.odom_child_frame_id))
+            odometry_to_msg(odom, stamp, p.odom_frame_id, p.odom_child_frame_id,
+                            pose_covariance=p.odom_pose_covariance,
+                            twist_covariance=p.odom_twist_covariance))
         if self.tf_broadcaster is not None:
             self.tf_broadcaster.sendTransform(
                 odometry_to_transform(odom, stamp, p.odom_frame_id, p.odom_child_frame_id))
